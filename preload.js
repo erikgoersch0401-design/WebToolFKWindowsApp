@@ -29,5 +29,11 @@ contextBridge.exposeInMainWorld("FKDesktop", {
     const handler = (_ev, payload) => cb(payload);
     ipcRenderer.on("fk-desktop:update-progress", handler);
     return () => ipcRenderer.removeListener("fk-desktop:update-progress", handler);
+  },
+  onUpdateAvailable: cb => {
+    if (typeof cb !== "function") return () => {};
+    const handler = (_ev, payload) => cb(payload);
+    ipcRenderer.on("fk-desktop:update-available", handler);
+    return () => ipcRenderer.removeListener("fk-desktop:update-available", handler);
   }
 });
