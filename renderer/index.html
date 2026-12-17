@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <title>FitnessKind</title>
+    <link rel="stylesheet" href="style.css?v=20261217o">
+<script>
+(function(){
+  // WebTool ist ein Desktop-Werkzeug: Handy/Tablet sind zu klein.
+  var ua = navigator.userAgent || "";
+  var isMobile = /Android|iPhone|iPad|iPod|Mobile|Tablet/i.test(ua) || (navigator.maxTouchPoints > 1 && Math.min(screen.width, screen.height) < 900);
+  if (isMobile || window.innerWidth < 1024) {
+    document.addEventListener("DOMContentLoaded", function(){
+      document.body.innerHTML = '<div style="font-family:system-ui,sans-serif;padding:40px 24px;text-align:center;">'
+        + '<h2>FitnessKind WebTool</h2>'
+        + '<p>Das WebTool ist für Laptop und PC gebaut. Auf Handy und Tablet ist der Bildschirm zu klein für die Verwaltung.</p>'
+        + '<p>Bitte an einem größeren Bildschirm öffnen.</p></div>';
+    });
+  }
+})();
+</script>
+</head>
+<body>
+
+<!-- Die zwei durchgezogenen Trennlinien -->
+<div class="line top-line"></div>
+<div class="line bottom-line"></div>
+
+<!-- Burger-Menü (Einstellungen, links oben) -->
+<div class="settings-trigger" id="openMenu" aria-label="Menü">
+    <span></span>
+    <span></span>
+    <span></span>
+</div>
+
+<!-- Switch Button (Quadrat mit Doppelpfeil, öffnet Auswahl-PopUp für Webseite & WebApp) -->
+<button type="button" class="switch-webapp-btn" id="switchToWebApp" title="Wechseln" aria-label="Zwischen Webseite und WebApp wechseln">
+    <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+        <path d="M6.99 11L3 15l3.99 4v-3H14v-2H6.99v-3zM21 9l-3.99-4v3H10v2h7.01v3L21 9z" fill="currentColor"/>
+    </svg>
+</button>
+
+<!-- Profilbild (oben rechts, erscheint nach Login) -->
+<div class="profile-trigger" id="openProfile" style="display: none;" title="Profil">
+    <img id="profileImage" src="" alt="Profil" style="display: none;">
+    <span id="profileTriggerInitials" class="profile-trigger-initials" aria-hidden="true">U</span>
+</div>
+
+<!-- FitnessKind Logo im oberen Header -->
+<h1 class="brand-title">
+    <img class="brand-logo" id="brandLogoHome" src="logo_webtool.png" alt="FitnessKind Studiomanagement" title="Startscreen">
+</h1>
+
+<!-- Login Bereich -->
+<div class="view-container" id="loginArea">
+    <div class="login-box">
+        <input type="text" id="usernameInput" placeholder="Nutzername" autocomplete="username">
+        <div class="password-input-wrap">
+            <input type="password" id="passwordInput" placeholder="Passwort" autocomplete="current-password">
+            <button type="button" class="password-eye-btn" id="togglePasswordBtn" aria-label="Passwort anzeigen" aria-pressed="false" title="Passwort anzeigen">
+                <svg class="eye-icon eye-open" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/>
+                    <circle cx="12" cy="12" r="3"/>
+                </svg>
+                <svg class="eye-icon eye-closed" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:none;">
+                    <path d="M17.94 17.94A10.94 10.94 0 0 1 12 19c-7 0-11-7-11-7a21.77 21.77 0 0 1 5.06-5.94"/>
+                    <path d="M9.9 4.24A10.94 10.94 0 0 1 12 5c7 0 11 7 11 7a21.8 21.8 0 0 1-3.17 4.35"/>
+                    <path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/>
+                    <line x1="1" y1="1" x2="23" y2="23"/>
+                </svg>
+            </button>
+        </div>
+        <button class="login-btn" id="loginBtn">Jetzt einloggen</button>
+        <div class="cloud-status-badge" id="cloudStatusBadge" aria-live="polite">
+            <span class="cloud-status-dot"></span>
+            <span class="cloud-status-text">Cloud wird geprüft…</span>
+        </div>
+    </div>
+</div>
+
+<!-- Erst-Login Onboarding & Admin-Konto Einrichtung (nur WebTool) -->
+<div class="onboarding-container" id="firstLoginOnboarding" style="display: none;">
+    <!-- Schritt 1: Willkommen -->
+    <div class="onboarding-card" id="onboardingStep1">
+        <div class="onboarding-badge">Erste Anmeldung</div>
+        <h2 class="onboarding-title">Herzlich willkommen!</h2>
+        <div class="onboarding-welcome-text">
+            <p>Herzlich willkommen! Wir haben gesehen, dass Sie sich zum ersten Mal in Ihr studioeigenes FitnessKind-WebTool eingeloggt haben.</p>
+            <p>Vielen Dank, dass Sie sich für FitnessKind Studiomanagement entschieden haben.</p>
+            <p>Wir freuen uns auf eine starke und erfolgreiche Zusammenarbeit!</p>
+        </div>
+        <div class="onboarding-actions onboarding-actions-center">
+            <button type="button" class="onboarding-btn-primary" id="onboardingNextBtn">Weiter</button>
+        </div>
+    </div>
+
+    <!-- Schritt 2: Admin-Konto anlegen -->
+    <div class="onboarding-card onboarding-card-wide" id="onboardingStep2" style="display: none;">
+        <div class="onboarding-badge">Admin-Einrichtung</div>
+        <h2 class="onboarding-title">Admin-Konto erstellen</h2>
+        <div class="onboarding-notice-box">
+            <p>Es wird nun ein Admin-Konto benötigt. Dieses darf ausschließlich von einer berechtigten Person erstellt werden! Bitte geben Sie dieselben Kontaktdaten an wie bei Vertragsabschluss. Nach Einrichtung des Admin-Kontos rufen Sie uns bitte an, damit unsere Verwaltung prüfen kann, ob die Einrichtung funktioniert hat und kein Missbrauch vorliegt.</p>
+            <p>Nach der Bestätigung beantworten wir Ihnen gerne noch offene Fragen und Sie erhalten volle Kontrolle über die Funktionen.</p>
+        </div>
+
+        <form class="onboarding-form" id="adminSetupForm" novalidate>
+            <div class="onboarding-row">
+                <div class="onboarding-field">
+                    <label for="adminFirstName">Vorname</label>
+                    <input type="text" id="adminFirstName" placeholder="Vorname wie bei Vertragsabschluss" autocomplete="given-name" required>
+                </div>
+                <div class="onboarding-field">
+                    <label for="adminLastName">Nachname</label>
+                    <input type="text" id="adminLastName" placeholder="Nachname wie bei Vertragsabschluss" autocomplete="family-name" required>
+                </div>
+            </div>
+
+            <div class="onboarding-row">
+                <div class="onboarding-field">
+                    <label for="adminEmail">E-Mail-Adresse</label>
+                    <input type="email" id="adminEmail" placeholder="name@studio.de" autocomplete="email" required>
+                </div>
+                <div class="onboarding-field">
+                    <label for="adminPhone">Telefonnummer</label>
+                    <input type="tel" id="adminPhone" placeholder="+49 ..." autocomplete="tel" required>
+                </div>
+            </div>
+
+            <div class="onboarding-field">
+                <label for="adminUsername">Admin-Nutzername (für den WebTool-Login)</label>
+                <input type="text" id="adminUsername" placeholder="Neuen Admin-Nutzernamen wählen" autocomplete="username" required>
+            </div>
+
+            <div class="onboarding-row">
+                <div class="onboarding-field">
+                    <label for="adminPassword">Admin-Passwort</label>
+                    <div class="password-input-wrap">
+                        <input type="password" id="adminPassword" placeholder="Mind. 6 Zeichen" autocomplete="new-password" required>
+                        <button type="button" class="password-eye-btn" data-toggle-pw="adminPassword" aria-label="Passwort anzeigen" aria-pressed="false" title="Passwort anzeigen">
+                            <svg class="eye-icon eye-open" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/>
+                                <circle cx="12" cy="12" r="3"/>
+                            </svg>
+                            <svg class="eye-icon eye-closed" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:none;">
+                                <path d="M17.94 17.94A10.94 10.94 0 0 1 12 19c-7 0-11-7-11-7a21.77 21.77 0 0 1 5.06-5.94"/>
+                                <path d="M9.9 4.24A10.94 10.94 0 0 1 12 5c7 0 11 7 11 7a21.8 21.8 0 0 1-3.17 4.35"/>
+                                <path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/>
+                                <line x1="1" y1="1" x2="23" y2="23"/>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+                <div class="onboarding-field">
+                    <label for="adminPasswordConfirm">Passwort bestätigen</label>
+                    <div class="password-input-wrap">
+                        <input type="password" id="adminPasswordConfirm" placeholder="Passwort wiederholen" autocomplete="new-password" required>
+                        <button type="button" class="password-eye-btn" data-toggle-pw="adminPasswordConfirm" aria-label="Passwort anzeigen" aria-pressed="false" title="Passwort anzeigen">
+                            <svg class="eye-icon eye-open" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/>
+                                <circle cx="12" cy="12" r="3"/>
+                            </svg>
+                            <svg class="eye-icon eye-closed" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:none;">
+                                <path d="M17.94 17.94A10.94 10.94 0 0 1 12 19c-7 0-11-7-11-7a21.77 21.77 0 0 1 5.06-5.94"/>
+                                <path d="M9.9 4.24A10.94 10.94 0 0 1 12 5c7 0 11 7 11 7a21.8 21.8 0 0 1-3.17 4.35"/>
+                                <path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/>
+                                <line x1="1" y1="1" x2="23" y2="23"/>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="onboarding-error" id="adminSetupError" style="display: none;"></div>
+
+            <div class="onboarding-actions">
+                <button type="button" class="onboarding-btn-secondary" id="onboardingBackBtn">Zurück</button>
+                <button type="submit" class="onboarding-btn-primary" id="createAdminSubmitBtn">Admin-Konto anlegen</button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Schritt 3: Admin erfolgreich angelegt -->
+    <div class="onboarding-card" id="onboardingStep3" style="display: none;">
+        <div class="onboarding-success-icon" aria-hidden="true">✓</div>
+        <h2 class="onboarding-title">Admin-Konto erfolgreich angelegt</h2>
+        <div class="onboarding-welcome-text">
+            <p>Ihr neues WebTool-Admin-Konto <strong id="createdAdminNameDisplay"></strong> wurde erfolgreich eingerichtet.</p>
+            <p>Ab sofort ist die Anmeldung im WebTool ausschließlich mit diesen neuen Admin-Zugangsdaten möglich. Die vorherigen Zugangsdaten sind für das WebTool gesperrt (WebApp und Mobil-App bleiben davon unberührt).</p>
+            <p>Bitte rufen Sie nun unsere Verwaltung an, damit wir die Einrichtung prüfen und bestätigen können.</p>
+        </div>
+        <div class="onboarding-actions onboarding-actions-center">
+            <button type="button" class="onboarding-btn-primary" id="onboardingToLoginBtn">Zum Admin-Login</button>
+        </div>
+    </div>
+</div>
+
+<!-- Homescreen -->
+<div class="view-container" id="homeScreen" style="display: none;">
+
+    <!-- Hauptbereich zwischen oberer & unterer roter Trennlinie, links vom Rechts-Menü -->
+    <div class="home-main-stage" id="homeMainStage">
+        <!-- Sub-Nav für Studios verwalten (fließt im Flex-Layout direkt über contentArea – niemals Überlappung) -->
+        <div id="studioSubNav" class="sub-nav" style="display: none;">
+            <div class="studio-list-container">
+                <div id="studioList" class="studio-list">
+                    <!-- Dynamisch gefüllt via script.js -->
+                </div>
+            </div>
+            <div class="sub-tabs-wrapper">
+                <div class="sub-tabs">
+                    <span class="sub-tab active" data-sub="checkins">Check-Ins</span>
+                    <span class="sub-tab" data-sub="kurse">Kurse</span>
+                    <span class="sub-tab" data-sub="mitarbeiter">Mitarbeiter</span>
+                    <span class="sub-tab" data-sub="mitglieder">Mitglieder</span>
+                    <span class="sub-tab" data-sub="service">Service Anfragen</span>
+                    <span class="sub-tab" data-sub="chats">Service Chats</span>
+                </div>
+                <div class="refresh-container">
+                    <button id="refreshBtn" class="refresh-circle-btn">
+                        <svg viewBox="0 0 24 24" width="24" height="24">
+                            <path d="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z" fill="currentColor"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Zentraler Inhaltsbereich (immer geklippt & vertikal scrollbar zwischen den roten Linien) -->
+        <div class="content-area" id="contentArea">
+            <div id="mainContentPlaceholder">Bitte wählen Sie ein Thema aus dem rechten Menü.</div>
+        </div>
+    </div>
+
+    <!-- Dauerhaftes Menü rechts (im Home-Startscreen inhaltslos, wird je Plattform befüllt) -->
+    <div class="right-menu" id="rightMenu"></div>
+</div>
+
+<!-- Einstellungs-Menü (von links) -->
+<div class="side-menu" id="sideMenu">
+    <div class="side-menu-content">
+        <h2>Einstellungen</h2>
+        <button type="button" class="menu-item menu-item-btn" id="openAppearancePopup">
+            <span>Erscheinungsbild</span>
+            <span class="menu-arrow">›</span>
+        </button>
+        <button type="button" class="menu-item menu-item-btn" id="openCompanyAddressPopup">
+            <span>Unternehmensadresse (Briefkopf)</span>
+            <span class="menu-arrow">›</span>
+        </button>
+        <div class="menu-item">Hilfe & Informationen</div>
+        <button class="close-btn" id="closeMenu">Schließen</button>
+    </div>
+</div>
+
+<!-- Erscheinungsbild PopUp (wie in WebApp & Webseite mit verschwommenem Hintergrund) -->
+<div class="appearance-scrim" id="appearanceScrim"></div>
+<div class="appearance-sheet" id="appearancePopup" role="dialog" aria-modal="true" aria-label="Erscheinungsbild">
+    <div class="appearance-ph">
+        <h2>Erscheinungsbild</h2>
+        <button type="button" class="appearance-x" id="closeAppearancePopup" aria-label="Schließen">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/>
+            </svg>
+        </button>
+    </div>
+    <div class="appearance-body">
+        <label class="appearance-radio-row"><input type="radio" name="wtThemeMode" value="light"><span>Hell (Licht-Modus)</span></label>
+        <label class="appearance-radio-row"><input type="radio" name="wtThemeMode" value="dark"><span>Dunkel (Schatten-Modus)</span></label>
+        <label class="appearance-radio-row" style="border:0"><input type="radio" name="wtThemeMode" value="system"><span>Systemstandard</span></label>
+        <button type="button" class="appearance-save-btn" id="btnSaveTheme">Speichern</button>
+    </div>
+</div>
+
+<!-- Switch-Auswahl PopUp (Webseite / WebApp) -->
+<div class="appearance-sheet switch-sheet" id="switchAppPopup" role="dialog" aria-modal="true" aria-label="Wechseln">
+    <div class="appearance-ph">
+        <h2>Wechseln</h2>
+        <button type="button" class="appearance-x" id="closeSwitchAppPopup" aria-label="Schließen">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/>
+            </svg>
+        </button>
+    </div>
+    <div class="appearance-body switch-popup-body">
+        <a href="webseite.html" class="switch-choice-card" id="switchChoiceWebsite">
+            <span class="switch-choice-ico">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zm6.93 6h-2.95a15.65 15.65 0 00-1.38-3.56A8.03 8.03 0 0118.92 8zM12 4.04c.83 1.2 1.48 2.53 1.91 3.96h-3.82c.43-1.43 1.08-2.76 1.91-3.96zM4.26 14C4.1 13.36 4 12.69 4 12s.1-1.36.26-2h3.38c-.08.66-.14 1.32-.14 2s.06 1.34.14 2H4.26zm.82 2h2.95c.32 1.25.78 2.45 1.38 3.56A7.987 7.987 0 015.08 16zm2.95-8H5.08a7.987 7.987 0 014.33-3.56A15.65 15.65 0 008.03 8zM12 19.96c-.83-1.2-1.48-2.53-1.91-3.96h3.82c-.43 1.43-1.08 2.76-1.91 3.96zM14.34 14H9.66c-.09-.66-.16-1.32-.16-2s.07-1.35.16-2h4.68c.09.65.16 1.32.16 2s-.07 1.34-.16 2zm.25 5.56c.6-1.11 1.06-2.31 1.38-3.56h2.95a8.03 8.03 0 01-4.33 3.56zM16.36 14c.08-.66.14-1.32.14-2s-.06-1.34-.14-2h3.38c.16.64.26 1.31.26 2s-.1 1.36-.26 2h-3.38z"/>
+                </svg>
+            </span>
+            <span class="switch-choice-txt">
+                <b>Webseite</b>
+                <small>Startseite für Interessenten &amp; Mitglieder</small>
+            </span>
+        </a>
+        <a href="webapp.html" class="switch-choice-card" id="switchChoiceWebApp">
+            <span class="switch-choice-ico">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M17 1.01L7 1c-1.1 0-2 .9-2 2v18c0 1.1.9 2 2 2h10c1.1 0 2-.9 2-2V3c0-1.1-.9-1.99-2-1.99zM17 19H7V5h10v14z"/>
+                </svg>
+            </span>
+            <span class="switch-choice-txt">
+                <b>WebApp</b>
+                <small>Mitglieder-App &amp; Login</small>
+            </span>
+        </a>
+    </div>
+</div>
+
+<!-- Unternehmensadresse / Briefkopf PopUp -->
+<div class="appearance-sheet company-sheet" id="companyAddressPopup" role="dialog" aria-modal="true" aria-label="Unternehmensadresse">
+    <div class="appearance-ph">
+        <h2>Unternehmensadresse (Briefkopf)</h2>
+        <button type="button" class="appearance-x" id="closeCompanyAddressPopup" aria-label="Schließen">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/>
+            </svg>
+        </button>
+    </div>
+    <div class="appearance-body">
+        <p class="company-sheet-note">Diese Anschrift erscheint rechts oben als Briefkopf auf allen Ticket-PDF-Dokumenten.</p>
+        <div class="company-form-grid">
+            <label>Unternehmensname *<input type="text" id="wtCompanyName" placeholder="z. B. FitnessKing GmbH &amp; Co. KG"></label>
+            <label>Abteilung / Zusatz<input type="text" id="wtCompanyDept" placeholder="z. B. Kundenservice &amp; Verwaltung"></label>
+            <label>Straße &amp; Hausnummer *<input type="text" id="wtCompanyStreet" placeholder="z. B. Musterstraße 123"></label>
+            <div class="company-form-row">
+                <label>PLZ *<input type="text" id="wtCompanyZip" placeholder="z. B. 50127"></label>
+                <label>Ort *<input type="text" id="wtCompanyCity" placeholder="z. B. Bergheim"></label>
+            </div>
+            <div class="company-form-row">
+                <label>Land<input type="text" id="wtCompanyCountry" placeholder="Deutschland"></label>
+                <label>Telefon<input type="text" id="wtCompanyPhone" placeholder="z. B. 02271 7552597"></label>
+            </div>
+            <label>E-Mail<input type="email" id="wtCompanyEmail" placeholder="service@fitnessking.de"></label>
+            <label>Fußzeile (PDF)<input type="text" id="wtCompanyFooter" placeholder="z. B. DSGVO-konforme Ticket-Dokumentation"></label>
+        </div>
+        <div id="wtCompanySaveMsg" class="company-save-msg"></div>
+        <button type="button" class="appearance-save-btn" id="btnSaveCompanyAddress">☁ Briefkopf speichern</button>
+    </div>
+</div>
+
+<!-- Profil-Menü (von links) -->
+<div class="side-menu" id="profileMenu">
+    <div class="side-menu-content">
+        <div class="profile-menu-avatar-wrap" id="profileMenuAvatarWrap">
+            <img id="profileMenuImage" class="profile-menu-avatar" src="" alt="Profilbild" style="display: none;">
+            <span id="profileMenuInitials" class="profile-menu-avatar-initials" aria-hidden="true">U</span>
+        </div>
+        <h2 id="profileUsernameDisplay" class="profile-menu-username">Nutzername</h2>
+        <div class="menu-item">
+            <span>Angemeldet bleiben</span>
+            <label class="switch">
+                <input type="checkbox" id="stayLoggedInToggle">
+                <span class="slider round"></span>
+            </label>
+        </div>
+        <div class="menu-item logout-item" id="logoutBtn">
+            <span>Abmelden</span>
+        </div>
+        <button class="close-btn" id="closeProfile">Schließen</button>
+    </div>
+</div>
+
+<!-- Kamera Modal / Foto ändern Toast -->
+<div id="cameraModal" class="modal-overlay" style="display: none;">
+    <div class="camera-toast">
+        <div class="camera-squares">
+            <div id="cameraPreview" class="square gray">
+                <video id="videoStream" autoplay playsinline style="display: none;"></video>
+                <canvas id="captureCanvas" style="display: none;"></canvas>
+            </div>
+            <div id="currentPicSquare" class="square">
+                <img id="currentProfilePic" src="" alt="Aktuell">
+            </div>
+        </div>
+
+        <div class="camera-info">
+            <div id="cameraStatus">Kamera wird geprüft...</div>
+            <button id="takePicBtn" class="login-btn">Neues Bild aufnehmen</button>
+        </div>
+
+        <button class="close-btn" id="closeCameraModal">Schließen</button>
+    </div>
+</div>
+
+<!-- Firebase SDKs (10.14.1 compat, identisch zur WebApp) -->
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-storage-compat.js"></script>
+
+<!-- Cloud Bridge & Konfiguration -->
+<script src="cloud-config.local.js"></script>
+<script src="cloud-sync.js?v=20261217o"></script>
+<script src="webseite-agent.js"></script>
+<script src="website-builder.js"></script>
+<script src="content-editor-tools.js"></script>
+<script src="android-content-editor.js?v=20261217j"></script>
+<script src="emoji-catalog.js?v=20261216a"></script>
+<script src="email-providers.js?v=20261217l"></script>
+<script src="user-management.js?v=20261217o"></script>
+<script src="script.js?v=20261217l"></script>
+</body>
+</html>

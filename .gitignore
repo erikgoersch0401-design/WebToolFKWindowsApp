@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.gradle/
+.idea/
+local.properties
+*.iml
+*.log
+.DS_Store
+renderer/cloud-config.local.js
+mail-service/.mail-config.json
+mail-service/.google-tokens.json
