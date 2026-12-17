@@ -14,7 +14,7 @@ const MAIL_SERVICE_DIR = path.join(__dirname, "mail-service").replace("app.asar"
 const APP_ICON_PNG = path.join(__dirname, "build", "icon.png");
 const WEBTOOL_ROOT_CANDIDATE = path.resolve(__dirname, "..", "WebToolFK");
 const REPO_SLUG = "erikgoersch0401-design/WebToolFKWindowsApp";
-const SETUP_PREFIX = "FitnessKind-WebTool-Setup-";
+const SETUP_PREFIX = "FitnessKind-Studio-Manager-Setup-";
 const PREFERRED_PORT = 47810;
 
 const MIME_TYPES = {
@@ -134,12 +134,44 @@ function getResolvedWebtoolDir() {
   return found || getAppInstallDir();
 }
 
+function migrateLegacyUserDataDir() {
+  try {
+    const newDir = app.getPath("userData");
+    const legacyDir = path.join(app.getPath("appData"), "FitnessKind WebTool");
+    if (legacyDir === newDir || !fs.existsSync(legacyDir)) return;
+    fs.mkdirSync(newDir, { recursive: true });
+    for (const fileName of ["cloud-config.local.js", "window-state.json"]) {
+      const src = path.join(legacyDir, fileName);
+      const dst = path.join(newDir, fileName);
+      if (!fs.existsSync(dst) && fs.existsSync(src)) {
+        fs.copyFileSync(src, dst);
+      }
+    }
+    const legacyMailDir = path.join(legacyDir, "mail-data");
+    const newMailDir = getMailDataDir();
+    if (fs.existsSync(legacyMailDir)) {
+      fs.mkdirSync(newMailDir, { recursive: true });
+      for (const fileName of [".mail-config.json", ".google-tokens.json"]) {
+        const src = path.join(legacyMailDir, fileName);
+        const dst = path.join(newMailDir, fileName);
+        if (!fs.existsSync(dst) && fs.existsSync(src)) {
+          fs.copyFileSync(src, dst);
+        }
+      }
+    }
+  } catch (_) {}
+}
+
 function ensureWritableMailDataMigrated() {
   const mailDataDir = getMailDataDir();
   try {
     fs.mkdirSync(mailDataDir, { recursive: true });
-    for (const rootDir of getWebtoolRootCandidates()) {
-      const neighborMailDir = path.join(rootDir, "mail-service");
+    const legacyMailDir = path.join(app.getPath("appData"), "FitnessKind WebTool", "mail-data");
+    const sourceMailDirs = [
+      legacyMailDir,
+      ...getWebtoolRootCandidates().map(dir => path.join(dir, "mail-service"))
+    ];
+    for (const neighborMailDir of sourceMailDirs) {
       if (!fs.existsSync(neighborMailDir)) continue;
       for (const fileName of [".mail-config.json", ".google-tokens.json"]) {
         const src = path.join(neighborMailDir, fileName);
@@ -155,8 +187,10 @@ function ensureWritableMailDataMigrated() {
 
 function resolveLocalCloudConfigPath() {
   const userCfg = path.join(app.getPath("userData"), "cloud-config.local.js");
+  const legacyCfg = path.join(app.getPath("appData"), "FitnessKind WebTool", "cloud-config.local.js");
   const directCandidates = [
     userCfg,
+    legacyCfg,
     path.join(getAppInstallDir(), "cloud-config.local.js"),
     path.join(RENDERER_DIR, "cloud-config.local.js"),
     ...getWebtoolRootCandidates().map(dir => path.join(dir, "app", "cloud-config.local.js"))
@@ -639,7 +673,7 @@ async function runBackgroundUpdateCheck() {
       const count = Math.max(1, Number(res.updateCount) || 1);
       if (Notification.isSupported()) {
         const n = new Notification({
-          title: "FitnessKind WebTool – Update verfügbar",
+          title: "FitnessKind Studio Manager – Update verfügbar",
           body: count === 1
             ? `1 neues Update verfügbar (${res.remoteShortSha || res.remoteVersion || "neu"}).`
             : `${count} neue Updates verfügbar (${res.remoteShortSha || res.remoteVersion || "neu"}).`
@@ -972,14 +1006,21 @@ function setSplashProgress(percent, statusText) {
 function createSplashWindow() {
   splashCreatedAt = Date.now();
   splashWindow = new BrowserWindow({
-    width: 560,
-    height: 360,
+    width: 600,
+    height: 390,
     frame: false,
+    transparent: true,
+    hasShadow: false,
     resizable: false,
-    movable: true,
+    maximizable: false,
+    minimizable: false,
+    fullscreenable: false,
+    skipTaskbar: true,
+    alwaysOnTop: true,
+    movable: false,
     center: true,
     show: true,
-    backgroundColor: "#050508",
+    backgroundColor: "#00000000",
     icon: getWindowIcon(),
     webPreferences: {
       preload: path.join(__dirname, "splash-preload.js"),
@@ -1004,15 +1045,15 @@ function closeSplashWindow() {
 function buildAppMenu() {
   const template = [
     {
-      label: "FitnessKind WebTool",
+      label: "FitnessKind Studio Manager",
       submenu: [
         {
-          label: "Studiomanager (Startscreen)",
+          label: "Studio Manager (Startscreen)",
           accelerator: "Alt+Home",
           click: () => mainWindow && staticBaseUrl && mainWindow.loadURL(`${staticBaseUrl}/index.html`)
         },
         {
-          label: "WebApp-Vorschau öffnen",
+          label: "Member App (Vorschau öffnen)",
           click: () => mainWindow && staticBaseUrl && mainWindow.loadURL(`${staticBaseUrl}/webapp.html`)
         },
         {
@@ -1027,7 +1068,7 @@ function buildAppMenu() {
             if (res && res.error) {
               dialog.showErrorBox("Cloud-Konfiguration", res.error);
             } else if (res && res.ok && Notification.isSupported()) {
-              new Notification({ title: "FitnessKind WebTool", body: "cloud-config.local.js wurde importiert." }).show();
+              new Notification({ title: "FitnessKind Studio Manager", body: "cloud-config.local.js wurde importiert." }).show();
             }
           }
         },
@@ -1055,7 +1096,7 @@ function buildAppMenu() {
               dialog.showMessageBox(mainWindow || undefined, {
                 type: "info",
                 title: "App-Updater",
-                message: `FitnessKind WebTool v${res.currentVersion} (${res.remoteShortSha || "aktuell"}) ist auf dem neuesten Stand.`
+                message: `FitnessKind Studio Manager v${res.currentVersion} (${res.remoteShortSha || "aktuell"}) ist auf dem neuesten Stand.`
               });
             }
           }
@@ -1087,7 +1128,7 @@ function buildAppMenu() {
             await new Promise(r => setTimeout(r, 150));
             await startMailServiceInBackground();
             if (Notification.isSupported()) {
-              new Notification({ title: "FitnessKind WebTool", body: "E-Mail-Dienst auf Port 8765 wurde neu gestartet." }).show();
+              new Notification({ title: "FitnessKind Studio Manager", body: "E-Mail-Dienst auf Port 8765 wurde neu gestartet." }).show();
             }
           }
         },
@@ -1131,7 +1172,7 @@ function showLoadErrorFallback(win, errDesc) {
   .card{max-width:460px;padding:28px;border:1px solid #2e2e3c;border-radius:14px;background:#1c1c26;text-align:center}
   h2{margin:0 0 10px;font-size:20px}p{margin:0 0 18px;color:#b4b4c6;font-size:14px;line-height:1.5}
   button{background:#e50914;color:#fff;border:0;border-radius:8px;padding:10px 20px;font-size:14px;font-weight:600;cursor:pointer}</style></head>
-  <body><div class="card"><h2>FitnessKind WebTool konnte nicht geladen werden</h2><p>${safeMsg}</p>
+  <body><div class="card"><h2>FitnessKind Studio Manager konnte nicht geladen werden</h2><p>${safeMsg}</p>
   <button onclick="location.href='${staticBaseUrl}/index.html'">Erneut laden</button></div></body></html>`;
   win.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(html)}`);
 }
@@ -1144,7 +1185,7 @@ function createWindow(options = {}) {
     minWidth: 1120,
     minHeight: 720,
     show: false,
-    title: "FitnessKind WebTool",
+    title: "FitnessKind Studio Manager",
     icon: getWindowIcon(),
     backgroundColor: "#14141c",
     webPreferences: {
@@ -1421,12 +1462,14 @@ async function runSmokeTest() {
       probe.evalError = err && err.message ? err.message : String(err);
     }
 
+    const splashAssetOk = fs.existsSync(path.join(__dirname, "build", "splash-emblem.png"));
     const ok = Boolean(
       probe.domOk &&
       probe.updaterDomOk &&
       probe.menuPlacementOk &&
       probe.progressBarOk &&
       probe.updateCounterOk &&
+      splashAssetOk &&
       probe.ipcOk &&
       probe.cloudBridgeOk &&
       probe.logoLoaded &&
@@ -1436,7 +1479,7 @@ async function runSmokeTest() {
 
     await finalize({
       ok,
-      app: "FitnessKind WebTool",
+      app: "FitnessKind Studio Manager",
       version: app.getVersion(),
       packaged: app.isPackaged,
       domOk: probe.domOk,
@@ -1444,6 +1487,7 @@ async function runSmokeTest() {
       menuPlacementOk: probe.menuPlacementOk,
       progressBarOk: probe.progressBarOk,
       updateCounterOk: probe.updateCounterOk,
+      splashAssetOk,
       ipcOk: probe.ipcOk,
       cloudBridgeOk: probe.cloudBridgeOk,
       logoLoaded: probe.logoLoaded,
@@ -1459,6 +1503,7 @@ app.whenReady().then(async () => {
     app.setAppUserModelId("de.fitnesskind.webtool.desktop");
   }
   configurePermissions();
+  migrateLegacyUserDataDir();
   ensureWritableMailDataMigrated();
 
   if (!IS_SMOKE_TEST) {

@@ -1,12 +1,12 @@
 @echo off
 setlocal EnableExtensions
 chcp 65001 >nul
-title FitnessKind WebTool (Native Windows-App)
+title FitnessKind Studio Manager (Native Windows-App)
 cd /d "%~dp0"
 
-set "PACKAGED_EXE=dist\win-unpacked\FitnessKind WebTool.exe"
+set "PACKAGED_EXE=dist\win-unpacked\FitnessKind Studio Manager.exe"
 if exist "%PACKAGED_EXE%" (
-  echo Starte FitnessKind WebTool Desktop-App...
+  echo Starte FitnessKind Studio Manager...
   start "" "%PACKAGED_EXE%"
   exit /b 0
 )
@@ -38,10 +38,10 @@ if not exist "node_modules\electron\dist\electron.exe" (
   )
 )
 
-echo [2/2] Starte FitnessKind WebTool Desktop-App...
+echo [2/2] Starte FitnessKind Studio Manager...
 call npm.cmd start
 if errorlevel 1 (
-  echo [FEHLER] FitnessKind WebTool konnte nicht gestartet werden.
+  echo [FEHLER] FitnessKind Studio Manager konnte nicht gestartet werden.
   pause
   exit /b 1
 )
