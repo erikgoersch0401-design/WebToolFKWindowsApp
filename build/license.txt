@@ -1,0 +1,8 @@
+﻿FitnessKind WebTool – Windows Desktop-Anwendung
+Version 1.0.0
+
+Nutzungs- und Installationshinweise:
+1. Diese Anwendung stellt den FitnessKind Studiomanager (WebTool) nativ unter Windows bereit.
+2. Alle Studio-, Webseiten-, Inhalts- und E-Mail-Funktionen entsprechen 1:1 der Browser-Anwendung.
+3. Lokale Zugangsdaten (Firebase-Konfiguration sowie optional verbundene Mail-Tokens) werden ausschliesslich lokal in Ihrem Benutzerprofil (%APPDATA%\FitnessKind WebTool) gespeichert.
+4. Mit Klick auf "Annehmen" und "Weiter" wird die Anwendung in das gewaehlte Windows-Verzeichnis installiert.

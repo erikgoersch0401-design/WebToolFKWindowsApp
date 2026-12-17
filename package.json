@@ -2,6 +2,7 @@
   "name": "webtoolfk-windows-app",
   "version": "1.0.0",
   "productName": "FitnessKind WebTool",
+  "author": "FitnessKind",
   "description": "Native Windows-Desktop-Anwendung fuer WebToolFK (Studiomanager, Webseite-Verwaltung, Hintergrund-Mail-Dienst & Ordner-Steuerung)",
   "private": true,
   "main": "main.js",
@@ -9,23 +10,31 @@
     "sync-web": "node scripts/sync-from-webtool.js",
     "prestart": "node scripts/sync-from-webtool.js",
     "start": "electron .",
-    "build:win": "node scripts/sync-from-webtool.js && electron-builder --win"
+    "build:win": "node scripts/sync-from-webtool.js && electron-builder --win nsis",
+    "build:portable": "node scripts/sync-from-webtool.js && electron-builder --win portable"
   },
   "devDependencies": {
     "electron": "^33.2.0",
-    "electron-builder": "^25.1.8"
+    "electron-builder": "^25.1.8",
+    "rcedit": "^4.0.1"
   },
   "build": {
     "appId": "de.fitnesskind.webtool.desktop",
     "productName": "FitnessKind WebTool",
+    "afterPack": "scripts/after-pack.js",
     "asar": true,
     "asarUnpack": [
-      "mail-service/**/*"
+      "mail-service/**/*",
+      "renderer/models/**/*"
     ],
     "files": [
       "main.js",
       "preload.js",
+      "splash.html",
+      "splash-preload.js",
       "package.json",
+      "build/icon.png",
+      "build/icon.ico",
       "renderer/**/*",
       "!renderer/cloud-config.local.js",
       "mail-service/**/*",
@@ -36,17 +45,43 @@
       "output": "dist"
     },
     "win": {
+      "icon": "build/icon.ico",
+      "signAndEditExecutable": false,
       "target": [
-        "nsis",
-        "portable"
-      ],
-      "artifactName": "FitnessKind-WebTool-Setup-${version}.${ext}"
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
     },
     "nsis": {
       "oneClick": false,
+      "perMachine": false,
+      "allowElevation": true,
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
-      "shortcutName": "FitnessKind WebTool"
+      "createStartMenuShortcut": true,
+      "menuCategory": "FitnessKind",
+      "shortcutName": "FitnessKind WebTool",
+      "uninstallDisplayName": "FitnessKind WebTool",
+      "runAfterFinish": true,
+      "installerLanguages": [
+        "de_DE",
+        "en_US"
+      ],
+      "language": "1031",
+      "license": "build/license.txt",
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico",
+      "installerHeaderIcon": "build/icon.ico",
+      "installerSidebar": "build/installerSidebar.bmp",
+      "installerHeader": "build/installerHeader.bmp",
+      "artifactName": "FitnessKind-WebTool-Setup-${version}.exe"
+    },
+    "portable": {
+      "artifactName": "FitnessKind-WebTool-Portable-${version}.exe"
     }
   }
 }
