@@ -606,63 +606,211 @@ async function checkForUpdates() {
   };
 }
 
+function emitUpdateProgress(payload) {
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    try { mainWindow.webContents.send("fk-desktop:update-progress", payload); } catch (_) {}
+  }
+}
+
+function formatEtaSeconds(sec) {
+  const s = Math.max(0, Math.round(Number(sec) || 0));
+  if (s <= 3) return "fast fertig";
+  if (s < 60) return `ca. ${s} Sek.`;
+  const mins = Math.floor(s / 60);
+  const rem = s % 60;
+  return rem >= 5 ? `ca. ${mins} Min. ${rem} Sek.` : `ca. ${mins} Min.`;
+}
+
+function runStreamingCommand(cmd, args, options = {}, onLine) {
+  return new Promise(resolve => {
+    const child = spawn(cmd, args, Object.assign({ windowsHide: true, stdio: ["ignore", "pipe", "pipe"] }, options));
+    let outBuf = "";
+    let errBuf = "";
+    let tail = "";
+    const pushChunk = (buf, isErr) => {
+      const txt = String(buf || "");
+      if (isErr) errBuf = (errBuf + txt).slice(-4000);
+      else outBuf = (outBuf + txt).slice(-4000);
+      tail += txt;
+      const lines = tail.split(/\r?\n/);
+      tail = lines.pop() || "";
+      for (const line of lines) {
+        const t = line.trim();
+        if (t && typeof onLine === "function") {
+          try { onLine(t); } catch (_) {}
+        }
+      }
+    };
+    const timer = options.timeout
+      ? setTimeout(() => { try { child.kill(); } catch (_) {} }, options.timeout)
+      : null;
+    child.stdout.on("data", d => pushChunk(d, false));
+    child.stderr.on("data", d => pushChunk(d, true));
+    child.on("error", err => {
+      if (timer) clearTimeout(timer);
+      resolve({ ok: false, code: 1, stdout: outBuf, stderr: err ? err.message : "Process error" });
+    });
+    child.on("exit", code => {
+      if (timer) clearTimeout(timer);
+      if (tail.trim() && typeof onLine === "function") {
+        try { onLine(tail.trim()); } catch (_) {}
+      }
+      resolve({ ok: code === 0, code: Number(code || 0), stdout: outBuf, stderr: errBuf });
+    });
+  });
+}
+
 async function installAppUpdate() {
   const localRepoDir = getResolvedLocalRepoDir();
   const ghExe = resolveGhCli();
+  emitUpdateProgress({
+    percent: 6,
+    step: "Schritt 1/5: Prüfe GitHub-Stand & lokalen Ordner…",
+    etaText: formatEtaSeconds(80),
+    detail: "Vergleiche lokale Version mit origin/main…",
+    active: true
+  });
   const check = await checkForUpdates();
 
   if (localRepoDir) {
-    const wtDir = getResolvedWebtoolDir();
-    if (wtDir && fs.existsSync(path.join(wtDir, ".git"))) {
-      const stWt = await execFilePromise("git", ["status", "--porcelain"], { cwd: wtDir });
-      if (stWt.ok && !stWt.stdout.trim()) {
-        await execFilePromise("git", ["pull", "--ff-only", "origin", "master"], { cwd: wtDir });
+    let nsisTimer = null;
+    try {
+      emitUpdateProgress({
+        percent: 16,
+        step: "Schritt 2/5: Lade Änderungen von GitHub (git pull)…",
+        etaText: formatEtaSeconds(70),
+        detail: "Synchronisiere WebToolFK und Windows-Desktop-Repo…",
+        active: true
+      });
+      const wtDir = getResolvedWebtoolDir();
+      if (wtDir && fs.existsSync(path.join(wtDir, ".git"))) {
+        const stWt = await execFilePromise("git", ["status", "--porcelain"], { cwd: wtDir });
+        if (stWt.ok && !stWt.stdout.trim()) {
+          await execFilePromise("git", ["pull", "--ff-only", "origin", "master"], { cwd: wtDir });
+        }
       }
-    }
-    const stRepo = await execFilePromise("git", ["status", "--porcelain"], { cwd: localRepoDir });
-    if (stRepo.ok && !stRepo.stdout.trim()) {
-      const pullRes = await execFilePromise("git", ["pull", "--ff-only", "origin", "main"], { cwd: localRepoDir });
-      if (!pullRes.ok) {
+      const stRepo = await execFilePromise("git", ["status", "--porcelain"], { cwd: localRepoDir });
+      if (stRepo.ok && !stRepo.stdout.trim()) {
+        const pullRes = await execFilePromise("git", ["pull", "--ff-only", "origin", "main"], { cwd: localRepoDir });
+        if (!pullRes.ok) {
+          emitUpdateProgress({ percent: 0, step: "Git-Pull fehlgeschlagen", etaText: "", detail: pullRes.stderr || pullRes.stdout, active: false, error: true });
+          return {
+            ok: false,
+            error: "Git-Pull fehlgeschlagen: " + (pullRes.stderr || pullRes.stdout || "Bitte manuell prüfen."),
+            fallbackUrl: `https://github.com/${REPO_SLUG}`
+          };
+        }
+      }
+
+      emitUpdateProgress({
+        percent: 28,
+        step: "Schritt 3/5: Synchronisiere Oberfläche & Assets…",
+        etaText: formatEtaSeconds(60),
+        detail: "Bereite Build & Windows-Setup vor…",
+        active: true
+      });
+
+      const npmCmd = process.platform === "win32" ? "npm.cmd" : "npm";
+      let currentPct = 36;
+      emitUpdateProgress({
+        percent: currentPct,
+        step: "Schritt 4/5: Erstelle Windows-Setup (electron-builder)…",
+        etaText: formatEtaSeconds(55),
+        detail: "Starte sync-from-webtool.js & Packaging…",
+        active: true
+      });
+
+      const buildRes = await runStreamingCommand(npmCmd, ["run", "build:win"], {
+        cwd: localRepoDir,
+        shell: true,
+        timeout: 300000
+      }, line => {
+        if (/executing @electron\/rebuild/i.test(line)) {
+          currentPct = Math.max(currentPct, 42);
+          emitUpdateProgress({ percent: currentPct, step: "Schritt 4/5: Prüfe Laufzeit-Abhängigkeiten…", etaText: formatEtaSeconds(50), detail: line, active: true });
+        } else if (/packaging\s+platform=win32/i.test(line)) {
+          currentPct = Math.max(currentPct, 52);
+          emitUpdateProgress({ percent: currentPct, step: "Schritt 4/5: Packe Anwendungsdaten (app.asar)…", etaText: formatEtaSeconds(42), detail: line, active: true });
+        } else if (/updating asar integrity/i.test(line)) {
+          currentPct = Math.max(currentPct, 64);
+          emitUpdateProgress({ percent: currentPct, step: "Schritt 4/5: Prüfe Integrität der Anwendung…", etaText: formatEtaSeconds(32), detail: "Aktualisiere ASAR-Prüfsumme…", active: true });
+        } else if (/\[after-pack\]/i.test(line)) {
+          currentPct = Math.max(currentPct, 72);
+          emitUpdateProgress({ percent: currentPct, step: "Schritt 4/5: Bette Windows-Icon & Metadaten ein…", etaText: formatEtaSeconds(26), detail: line, active: true });
+        } else if (/building\s+target=nsis/i.test(line)) {
+          currentPct = Math.max(currentPct, 78);
+          let nsisTick = 0;
+          emitUpdateProgress({ percent: currentPct, step: "Schritt 4/5: Komprimiere Windows-Setup (~425 MB)…", etaText: formatEtaSeconds(24), detail: "Erzeuge Installationsprogramm (NSIS)…", active: true });
+          if (!nsisTimer) {
+            nsisTimer = setInterval(() => {
+              nsisTick++;
+              const nextPct = Math.min(94, 78 + nsisTick);
+              const remSec = Math.max(4, 24 - Math.round(nsisTick * 1.4));
+              emitUpdateProgress({ percent: nextPct, step: "Schritt 4/5: Komprimiere Windows-Setup (~425 MB)…", etaText: formatEtaSeconds(remSec), detail: "NSIS-Komprimierung läuft…", active: true });
+            }, 2000);
+          }
+        } else if (/building block map/i.test(line)) {
+          if (nsisTimer) { clearInterval(nsisTimer); nsisTimer = null; }
+          currentPct = Math.max(currentPct, 96);
+          emitUpdateProgress({ percent: currentPct, step: "Schritt 4/5: Schließe Installer-Paket ab…", etaText: formatEtaSeconds(3), detail: "Erstelle Blockmap & finale Setup-Datei…", active: true });
+        }
+      });
+
+      if (nsisTimer) { clearInterval(nsisTimer); nsisTimer = null; }
+      if (!buildRes.ok) {
+        emitUpdateProgress({ percent: 0, step: "Build fehlgeschlagen", etaText: "", detail: (buildRes.stderr || buildRes.stdout).slice(-180), active: false, error: true });
         return {
           ok: false,
-          error: "Git-Pull fehlgeschlagen: " + (pullRes.stderr || pullRes.stdout || "Bitte manuell prüfen."),
+          error: "Build fehlgeschlagen: " + (buildRes.stderr || buildRes.stdout).slice(-280),
           fallbackUrl: `https://github.com/${REPO_SLUG}`
         };
       }
-    }
-    const npmCmd = process.platform === "win32" ? "npm.cmd" : "npm";
-    const buildRes = await execFilePromise(npmCmd, ["run", "build:win"], {
-      cwd: localRepoDir,
-      shell: true,
-      timeout: 300000
-    });
-    if (!buildRes.ok) {
-      return {
-        ok: false,
-        error: "Build fehlgeschlagen: " + (buildRes.stderr || buildRes.stdout).slice(-280),
-        fallbackUrl: `https://github.com/${REPO_SLUG}`
-      };
-    }
-    const distDir = path.join(localRepoDir, "dist");
-    const setupFiles = fs.existsSync(distDir)
-      ? fs.readdirSync(distDir).filter(f => f.startsWith(SETUP_PREFIX) && f.endsWith(".exe"))
-      : [];
-    if (setupFiles.length) {
-      const setupPath = path.join(distDir, setupFiles.sort().slice(-1)[0]);
-      const child = spawn(setupPath, [], { cwd: distDir, detached: true, stdio: "ignore", windowsHide: false });
-      child.unref();
-      setTimeout(() => app.quit(), 1200);
-      return { ok: true, launchedSetup: true, setupPath, message: "Neuer Setup-Installer wurde gestartet – App schließt kurz für die Installation." };
+      const distDir = path.join(localRepoDir, "dist");
+      const setupFiles = fs.existsSync(distDir)
+        ? fs.readdirSync(distDir).filter(f => f.startsWith(SETUP_PREFIX) && f.endsWith(".exe"))
+        : [];
+      if (setupFiles.length) {
+        const setupPath = path.join(distDir, setupFiles.sort().slice(-1)[0]);
+        emitUpdateProgress({
+          percent: 100,
+          step: "Schritt 5/5: Starte neuen Setup-Assistenten…",
+          etaText: "Fertig!",
+          detail: path.basename(setupPath) + " wird geöffnet…",
+          active: false,
+          done: true
+        });
+        const child = spawn(setupPath, [], { cwd: distDir, detached: true, stdio: "ignore", windowsHide: false });
+        child.unref();
+        setTimeout(() => app.quit(), 1200);
+        return { ok: true, launchedSetup: true, setupPath, message: "Neuer Setup-Installer wurde gestartet – App schließt kurz für die Installation." };
+      }
+    } finally {
+      if (nsisTimer) { clearInterval(nsisTimer); nsisTimer = null; }
     }
   }
 
   if (ghExe && check && check.hasReleaseExe && check.releaseTag) {
+    emitUpdateProgress({
+      percent: 20,
+      step: "Lade Setup-Installer von GitHub Releases…",
+      etaText: formatEtaSeconds(35),
+      detail: `Release ${check.releaseTag} wird heruntergeladen…`,
+      active: true
+    });
     const tmpDir = path.join(os.tmpdir(), "fk-webtool-update");
     fs.mkdirSync(tmpDir, { recursive: true });
     const dlRes = await execFilePromise(ghExe, ["release", "download", check.releaseTag, "--repo", REPO_SLUG, "--pattern", "*Setup*.exe", "--dir", tmpDir, "--clobber"], { timeout: 180000 });
     const exeName = fs.existsSync(tmpDir) ? fs.readdirSync(tmpDir).find(f => /\.exe$/i.test(f)) : "";
     if (dlRes.ok && exeName) {
       const setupPath = path.join(tmpDir, exeName);
+      emitUpdateProgress({
+        percent: 100,
+        step: "Download abgeschlossen – starte Setup…",
+        etaText: "Fertig!",
+        detail: exeName,
+        active: false,
+        done: true
+      });
       const child = spawn(setupPath, [], { cwd: tmpDir, detached: true, stdio: "ignore", windowsHide: false });
       child.unref();
       setTimeout(() => app.quit(), 1200);
@@ -670,6 +818,7 @@ async function installAppUpdate() {
     }
   }
 
+  emitUpdateProgress({ percent: 0, step: "Kein direkter Update-Pfad gefunden", etaText: "", detail: "GitHub-Repository wird im Browser geöffnet.", active: false, error: true });
   return {
     ok: false,
     error: "Kein direkter Update-Pfad gefunden – GitHub-Repository wird geöffnet.",
@@ -1198,24 +1347,39 @@ async function runSmokeTest() {
     await new Promise(r => setTimeout(r, 1500));
     await mailPromise;
     const mailAlive = await checkPort8765Alive();
-    let probe = { domOk: false, updaterDomOk: false, ipcOk: false, cloudBridgeOk: false, logoLoaded: false };
+    let probe = { domOk: false, updaterDomOk: false, menuPlacementOk: false, progressBarOk: false, ipcOk: false, cloudBridgeOk: false, logoLoaded: false };
     try {
       probe = await mainWindow.webContents.executeJavaScript(`
         (function () {
           var logo = document.getElementById("brandLogoHome");
+          var sideMenu = document.getElementById("sideMenu");
+          var updBtn = document.getElementById("openSystemUpdatePopup");
+          var children = sideMenu && sideMenu.querySelector(".side-menu-content")
+            ? Array.from(sideMenu.querySelector(".side-menu-content").children)
+            : [];
+          var helpIdx = children.findIndex(function (el) { return /Hilfe & Informationen/i.test(el.textContent || ""); });
+          var updIdx = children.indexOf(updBtn);
+          var closeIdx = children.findIndex(function (el) { return el.id === "closeMenu"; });
           return {
             domOk: Boolean(document.getElementById("loginArea") && logo && document.getElementById("switchToWebApp")),
             updaterDomOk: Boolean(
-              document.getElementById("openSystemUpdatePopup") &&
+              updBtn &&
               document.getElementById("systemUpdatePopup") &&
               document.getElementById("wtCloudApiKeyInput") &&
               document.getElementById("btnCheckAppUpdates")
+            ),
+            menuPlacementOk: Boolean(helpIdx >= 0 && updIdx === helpIdx + 1 && closeIdx === updIdx + 1),
+            progressBarOk: Boolean(
+              document.getElementById("wtUpdaterProgressWrap") &&
+              document.getElementById("wtUpdaterProgressBar") &&
+              document.getElementById("wtUpdaterProgressPct")
             ),
             ipcOk: Boolean(
               window.FKDesktop &&
               window.FKDesktop.isNativeDesktop === true &&
               typeof window.FKDesktop.saveCloudApiKey === "function" &&
-              typeof window.FKDesktop.checkForUpdates === "function"
+              typeof window.FKDesktop.checkForUpdates === "function" &&
+              typeof window.FKDesktop.onUpdateProgress === "function"
             ),
             cloudBridgeOk: typeof window.FKCloud === "object" && typeof window.FKCloud.saveAndConnectApiKey === "function",
             logoLoaded: Boolean(logo && logo.complete && logo.naturalWidth > 0)
@@ -1229,6 +1393,8 @@ async function runSmokeTest() {
     const ok = Boolean(
       probe.domOk &&
       probe.updaterDomOk &&
+      probe.menuPlacementOk &&
+      probe.progressBarOk &&
       probe.ipcOk &&
       probe.cloudBridgeOk &&
       probe.logoLoaded &&
@@ -1243,6 +1409,8 @@ async function runSmokeTest() {
       packaged: app.isPackaged,
       domOk: probe.domOk,
       updaterDomOk: probe.updaterDomOk,
+      menuPlacementOk: probe.menuPlacementOk,
+      progressBarOk: probe.progressBarOk,
       ipcOk: probe.ipcOk,
       cloudBridgeOk: probe.cloudBridgeOk,
       logoLoaded: probe.logoLoaded,
