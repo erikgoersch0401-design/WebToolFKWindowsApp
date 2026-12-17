@@ -9,3 +9,4 @@ local.properties
 renderer/cloud-config.local.js
 mail-service/.mail-config.json
 mail-service/.google-tokens.json
+build-meta.json

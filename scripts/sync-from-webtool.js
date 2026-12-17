@@ -2,6 +2,7 @@
 
 const fs = require("fs");
 const path = require("path");
+const { execSync } = require("child_process");
 
 const DESKTOP_ROOT = path.resolve(__dirname, "..");
 const SOURCE_ROOT = path.resolve(DESKTOP_ROOT, "..", "WebToolFK");
@@ -36,8 +37,28 @@ function copyTree(srcDir, dstDir, skipFiles, skipDirs) {
   }
 }
 
+function readGitHead(dir) {
+  try {
+    return execSync("git rev-parse HEAD", { cwd: dir, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
+  } catch (_) {
+    return "";
+  }
+}
+
+function writeBuildMeta() {
+  const pkg = JSON.parse(fs.readFileSync(path.join(DESKTOP_ROOT, "package.json"), "utf8"));
+  const meta = {
+    version: pkg.version || "1.0.0",
+    commit: readGitHead(DESKTOP_ROOT),
+    webtoolCommit: fs.existsSync(SOURCE_ROOT) ? readGitHead(SOURCE_ROOT) : "",
+    builtAt: new Date().toISOString()
+  };
+  fs.writeFileSync(path.join(DESKTOP_ROOT, "build-meta.json"), JSON.stringify(meta, null, 2) + "\n", "utf8");
+}
+
 function main() {
   if (!fs.existsSync(SOURCE_APP)) {
+    writeBuildMeta();
     if (fs.existsSync(path.join(TARGET_RENDERER, "index.html"))) {
       console.log("[sync-webtool] ../WebToolFK nicht vorhanden – nutze bereits synchronisierte renderer/-Dateien.");
       return;
@@ -56,6 +77,7 @@ function main() {
       }
     }
   }
+  writeBuildMeta();
   console.log("[sync-webtool] WebTool-, Webseite- & Mail-Dienst-Dateien erfolgreich nach renderer/ & mail-service/ synchronisiert (ohne Geheimschluessel).");
 }
 
