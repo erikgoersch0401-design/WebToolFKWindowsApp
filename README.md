@@ -1,15 +1,19 @@
 # WebToolFK Windows App (`WebToolFKWindowsApp`)
 
-> **Letzter GitHub-Upload:** Zuletzt am **19. Dezember 2026 um 00:26 Uhr (MEZ)** auf GitHub (`origin/main`) hochgeladen – **Goal erreicht: 1:1-Sync mit WebToolFK — vereinfachte 3-Schritte-Trainingsplan-Erstellung in Member-WebApp.**
+> **Letzter GitHub-Upload:** Zuletzt am **19. Dezember 2026 um 00:48 Uhr (MEZ)** auf GitHub (`origin/main`) hochgeladen – **Goal erreicht: Eindeutig benannter Direkt-Installer (`HIER-KLICKEN-FitnessKind-Studio-Manager-INSTALLER.exe`) direkt unter GitHub Releases ohne ZIP-Entpacken + automatischer Release-Upload im Windows-Build-Workflow.**
 
 > **Automatisierter Monitoring- & WhatsApp-Reminder (10-Minuten-Intervall):**  
 > Dieses README sowie die READMEs von [`FitnessKindV6`](https://github.com/erikgoersch0401-design/FitnessKindV6), [`WebToolFK`](https://github.com/erikgoersch0401-design/WebToolFK) und [`WebAppFKWindowsApp`](https://github.com/erikgoersch0401-design/WebAppFKWindowsApp) werden alle **10 Minuten** über GitHub ausgelesen, sodass der KI-Bot alle **10 Minuten** eine Status-Erinnerung per **WhatsApp** senden kann.
 
 Eigenständige **native Windows-Desktop-Anwendung (Electron)** für den **FitnessKind Studio Manager (`WebToolFK`)** – funktional 1:1 identisch zur Browser-Version (`index.html`, Webseite-Editor, Inhalt-Editor Pro inklusive aktualisierter WebApp-Vorschau, Nutzer- & Studioverwaltung, Chat- & E-Mail-Management), ergänzt um native Windows-Steuerung ohne CMD-Zwang.
 
-## So startest du es
+## Direkt-Download (1 Klick — kein ZIP-Entpacken nötig!)
+- **Direkt-Installer herunterladen:** [**HIER-KLICKEN-FitnessKind-Studio-Manager-INSTALLER.exe**](https://github.com/erikgoersch0401-design/WebToolFKWindowsApp/releases/download/v1.0.0/HIER-KLICKEN-FitnessKind-Studio-Manager-INSTALLER.exe) *(oder über die [Release-Übersicht `v1.0.0`](https://github.com/erikgoersch0401-design/WebToolFKWindowsApp/releases/tag/v1.0.0))*
+- **Einfach starten:** Heruntergeladene `.exe`-Datei per **Doppelklick** starten — fertig! Kein ZIP-Entpacken, kein Suchen in Unterordnern. *(Wichtig: Über „Code → Download ZIP“ kommt nur Quellcode ohne Installer — immer die Release-`.exe` nutzen!)*
+
+## So startest du es (falls aus lokalem Quellordner)
 - **Richtiger Desktop-Ordner:** Öffne auf deinem PC den Ordner **`WebToolFKWindowsApp`** *(Wichtig: **nicht** den alten Entwurfsordner `FitnessKind-WebTool-Windows` und **nicht** `mail-service\setup-wizard.js` – letzteres ist nur der E-Mail-Konfigurationsassistent).*
-- **Option 1 – Richtig auf Windows installieren (empfohlen):** Doppelklick auf **`Setup-Installieren.cmd`** (oder direkt auf **`dist\FitnessKind-Studio-Manager-Setup-1.0.0.exe`**). Damit startet der Standard-Windows-Setup-Assistent. Nach der Installation findest du das Programm **FitnessKind Studio Manager** dauerhaft auf dem **Desktop** und im **Startmenü → FitnessKind**.
+- **Option 1 – Richtig auf Windows installieren (empfohlen):** Doppelklick auf **`HIER-KLICKEN-FitnessKind-Studio-Manager-INSTALLER.exe`** (aus dem GitHub-Release) oder lokal auf **`Setup-Installieren.cmd`**. Nach der Installation findest du das Programm **FitnessKind Studio Manager** dauerhaft auf dem **Desktop** und im **Startmenü → FitnessKind**.
 - **Option 2 – Direkt ohne Installation starten:** Doppelklick auf **`Start-WebTool-Windows.cmd`** direkt im Ordner **`WebToolFKWindowsApp`** (startet sofort `dist\win-unpacked\FitnessKind Studio Manager.exe`, falls gebaut, bzw. richtet die lokale Laufzeit einmalig ein und hält bei Fehlern sauber an).
 
 ## Einmalige Installation & Start unter Windows
@@ -43,6 +47,7 @@ npm.cmd run sync-web
 
 ## Update-Log
 
+- [x] **19.12.2026, 00:48 Uhr (MEZ) · Goal erreicht:** Direkt-Installer **`HIER-KLICKEN-FitnessKind-Studio-Manager-INSTALLER.exe`** direkt unter GitHub Release `v1.0.0` (ohne ZIP-Entpacken!) eingerichtet; `.github/workflows/build-windows-setup.yml` auf automatischen Release-Upload bei jedem App-Push auf `main` erweitert und `README.md` ganz oben mit 1-Klick-Direktlink versehen.
 - **19.12.2026, 00:26 Uhr (MEZ) · Goal erreicht:** 1:1-Sync der aktualisierten `renderer/webapp.html` (3-Schritte-Trainingsplan-Erstellung mit 1-Klick-Split-Vorlagen, Auswählen/Anpassen-Tabs & Live-Biomechanik-Prüfung).
 
 - **19.12.2026, 00:12 Uhr (MEZ) · Goal erreicht:** `main.js` um automatischen `live-renderer`-Override (`%APPDATA%\FitnessKind Studio Manager\live-renderer`) erweitert, sodass Together-Coding-Updates sofort ohne Stale-`app.asar` in der Windows-App aktiv sind; 1:1-Sync aller WebToolFK-Änderungen (RFID-Drehkreuz-Setup-Modal, einheitliches Modal-CSS, Member-WebApp Plandetails-Header & Kundenservice-Avatar-Fallback).
