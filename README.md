@@ -1,6 +1,6 @@
 # WebToolFK Windows App (`WebToolFKWindowsApp`)
 
-> **Letzter GitHub-Upload:** Zuletzt am **19. Dezember 2026 um 01:42 Uhr (MEZ)** auf GitHub (`origin/main`) hochgeladen – **Goal erreicht: 1:1-Sync mit WebToolFK — „Anrufbeantworter“ unter „Studios“ direkt als Unterkategorie unter „Studio hinzufügen“ verschoben.**
+> **Letzter GitHub-Upload:** Zuletzt am **19. Dezember 2026 um 02:11 Uhr (MEZ)** auf GitHub (`origin/main`) hochgeladen – **Goal erreicht: 1:1-Sync mit WebToolFK (`renderer/webapp.html`, `renderer/webapp-studios-map.js`) — alle hart einprogrammierten Alt-Studios & Fallbacks in der eingebetteten Member-WebApp entfernt (100 % Live-Firestore `studios`).**
 
 > **Automatisierter Monitoring- & WhatsApp-Reminder (10-Minuten-Intervall):**  
 > Dieses README sowie die READMEs von [`FitnessKindV6`](https://github.com/erikgoersch0401-design/FitnessKindV6), [`WebToolFK`](https://github.com/erikgoersch0401-design/WebToolFK) und [`WebAppFKWindowsApp`](https://github.com/erikgoersch0401-design/WebAppFKWindowsApp) werden alle **10 Minuten** über GitHub ausgelesen, sodass der KI-Bot alle **10 Minuten** eine Status-Erinnerung per **WhatsApp** senden kann.
