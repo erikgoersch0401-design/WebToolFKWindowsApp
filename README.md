@@ -1,6 +1,6 @@
 # WebToolFK Windows App (`WebToolFKWindowsApp`)
 
-> **Letzter GitHub-Upload:** Zuletzt am **19. Dezember 2026 um 02:11 Uhr (MEZ)** auf GitHub (`origin/main`) hochgeladen – **Goal erreicht: 1:1-Sync mit WebToolFK (`renderer/webapp.html`, `renderer/webapp-studios-map.js`) — alle hart einprogrammierten Alt-Studios & Fallbacks in der eingebetteten Member-WebApp entfernt (100 % Live-Firestore `studios`).**
+> **Letzter GitHub-Upload:** Zuletzt am **19. Dezember 2026 um 02:22 Uhr (MEZ)** auf GitHub (`origin/main`) hochgeladen – **Goal erreicht: 1:1-Sync mit WebToolFK — „Studio hinzufügen“ um Direkt-Öffnen-Icon (Quadrat mit Pfeil rechts oben) für Google Maps am optionalen Google-Maps-Link- & Adressfeld sowie Enter-Pin-Übernahme erweitert.**
 
 > **Automatisierter Monitoring- & WhatsApp-Reminder (10-Minuten-Intervall):**  
 > Dieses README sowie die READMEs von [`FitnessKindV6`](https://github.com/erikgoersch0401-design/FitnessKindV6), [`WebToolFK`](https://github.com/erikgoersch0401-design/WebToolFK) und [`WebAppFKWindowsApp`](https://github.com/erikgoersch0401-design/WebAppFKWindowsApp) werden alle **10 Minuten** über GitHub ausgelesen, sodass der KI-Bot alle **10 Minuten** eine Status-Erinnerung per **WhatsApp** senden kann.
