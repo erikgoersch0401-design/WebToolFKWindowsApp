@@ -1,6 +1,6 @@
 # WebToolFK Windows App (`WebToolFKWindowsApp`)
 
-> **Letzter GitHub-Upload:** Zuletzt am **19. Dezember 2026 um 01:30 Uhr (MEZ)** auf GitHub (`origin/main`) hochgeladen – **Goal erreicht: 1:1-Sync mit WebToolFK — Fokus-Fix in „Studio hinzufügen“ (ohne Electron-`confirm`-Sperre), Öffnungszeiten-Auswahl (Von/Bis Wochentag, Gesamte Woche, 24/7-Checkbox) & Live-Cloud-Studios in der Member-WebApp.**
+> **Letzter GitHub-Upload:** Zuletzt am **19. Dezember 2026 um 01:39 Uhr (MEZ)** auf GitHub (`origin/main`) hochgeladen – **Goal erreicht: 1:1-Sync mit WebToolFK — „Studio hinzufügen“ ohne Aktuelle Auslastung & Studiofoto, dafür sortierte Adresse (Straße, Hausnummer, PLZ, Stadt) + automatischer Google-Maps-Link & Community-Map-Pin.**
 
 > **Automatisierter Monitoring- & WhatsApp-Reminder (10-Minuten-Intervall):**  
 > Dieses README sowie die READMEs von [`FitnessKindV6`](https://github.com/erikgoersch0401-design/FitnessKindV6), [`WebToolFK`](https://github.com/erikgoersch0401-design/WebToolFK) und [`WebAppFKWindowsApp`](https://github.com/erikgoersch0401-design/WebAppFKWindowsApp) werden alle **10 Minuten** über GitHub ausgelesen, sodass der KI-Bot alle **10 Minuten** eine Status-Erinnerung per **WhatsApp** senden kann.
@@ -47,6 +47,7 @@ npm.cmd run sync-web
 
 ## Update-Log
 
+- [x] **19.12.2026, 01:39 Uhr (MEZ) · Goal erreicht:** 1:1-Sync mit `WebToolFK` (`renderer/script.js`, SHA-256 verifiziert): **Studio hinzufügen** ohne „Aktuelle Auslastung“ & ohne „Studiofoto“, dafür sortierte Adresse (**Straße**, **Hausnummer**, **PLZ**, **Stadt**) sowie automatische Google-Maps-Link- & Community-Map-Pin-Auflösung.
 - [x] **19.12.2026, 01:30 Uhr (MEZ) · Goal erreicht:** 1:1-Sync mit `WebToolFK` (`renderer/index.html`, `renderer/script.js`, `renderer/style.css`, `renderer/webapp.html`, `renderer/webapp-studios-map.js`, SHA-256 verifiziert): Fokus-/Eingabe-Fix in **Studio hinzufügen** (ohne Electron-`confirm`-Fokussperre), neuer **Öffnungszeiten-Baukasten** (Von/Bis Wochentag, Checkbox „Gesamte Woche (Mo–So)“, Checkbox „24/7 Besuch möglich“) & Live-Übernahme neuer Cloud-Studios in der Member-WebApp.
 - [x] **19.12.2026, 01:14 Uhr (MEZ) · Goal erreicht:** 1:1-Sync mit `WebToolFK` (`renderer/index.html`, `renderer/script.js`, `renderer/cloud-sync.js`, SHA-256 verifiziert): Rechter Reiter **„Studios“** mit Unterkategorie **„Studio hinzufügen“** (Firestore `studios` live inkl. Bearbeiten, Löschen & Foto-Upload), alte 7 Demo-Studio-Reiter, 6 Sub-Tabs sowie „Mitglieder suchen / + Neues Mitglied“ entfernt. GitHub Actions aktualisiert `HIER-KLICKEN-FitnessKind-Studio-Manager-INSTALLER.exe` im Release `v1.0.0` automatisch mit.
 - [x] **19.12.2026, 00:48 Uhr (MEZ) · Goal erreicht:** Direkt-Installer **`HIER-KLICKEN-FitnessKind-Studio-Manager-INSTALLER.exe`** direkt unter GitHub Release `v1.0.0` (ohne ZIP-Entpacken!) eingerichtet; `.github/workflows/build-windows-setup.yml` auf automatischen Release-Upload bei jedem App-Push auf `main` erweitert und `README.md` ganz oben mit 1-Klick-Direktlink versehen.
